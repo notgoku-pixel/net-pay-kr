@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Net Pay Kenya calculator - compute your take-home pay after PAYE, NSSF, SHIF and housing levy deductions">
+<title>Net Pay Kenya</title>
+<style>
+:root {
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px) }
+body {
+  margin: 0;
+  padding: 0;
+  font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f1f4f2;
+  color: #14211b;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  font-variant-numeric: tabular-nums;
+}
+img { max-width: 100% }
+[hidden]:not([hidden=until-found i]) { display: none !important }
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1613;
+    --card: #18211d;
+    --fg: #e7eeea;
+    --mute: #9eafa6;
+    --line: #2e3d36;
+    --ded: #e8855f;
+    --net: #66cf9a;
+    --on: #062016;
+    --focus: #3987e5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1613;
+  --card: #18211d;
+  --fg: #e7eeea;
+  --mute: #9eafa6;
+  --line: #2e3d36;
+  --ded: #e8855f;
+  --net: #66cf9a;
+  --on: #062016;
+  --focus: #3987e5;
+  color-scheme: dark;
+}
+
+*{box-sizing:border-box}
+
+main { max-width: 600px; margin: auto; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) }
+h1 { margin: 0; font-size: 2rem; line-height: 1.1 }
+h2 { margin: 0; font-size: 1.05rem }
+p { margin: 0 }
+.mute { color: var(--mute, #55665e); font-size: .88rem }
+
+section {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #d2dcd7);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem }
+input {
+  font: inherit;
+  color: var(--fg, #000);
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #d2dcd7);
+  border-radius: 6px;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.modes button {
+  font: 600 .9rem system-ui, sans-serif;
+  cursor: pointer;
+  color: var(--mute, #55665e);
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #d2dcd7);
+  border-radius: 6px;
+  padding: 10px 6px;
+}
+.modes button[aria-pressed="true"] {
+  color: var(--on, #fff);
+  background: var(--net, #176b43);
+  border-color: var(--net, #176b43);
+}
+details { border-top: 1px solid var(--line, #d2dcd7); padding-top: 10px }
+summary { cursor: pointer; font-weight: 600 }
+details > div { display: grid; gap: 12px; margin-top: 12px }
+:focus-visible { outline: 3px solid var(--focus, #2a78d6); outline-offset: 2px }
+.big { font-size: 2.3rem; font-weight: 700; line-height: 1.1; color: var(--net, #176b43); overflow-wrap: anywhere }
+.row { display: grid; gap: 3px; font-size: .9rem }
+.row div { display: flex; justify-content: space-between; gap: 8px }
+.row span { min-width: 0; overflow-wrap: anywhere }
+.row em { font-style: normal; white-space: nowrap }
+.row i {
+  display: block;
+  height: 10px;
+  background: var(--ded, #c2562f);
+  border-radius: 0 4px 4px 0;
+  min-width: 2px;
+}
+.row.net i { background: var(--net, #176b43) }
+table { border-collapse: collapse; width: 100%; font-size: .9rem }
+td { padding: 6px 0; border-bottom: 1px solid var(--line, #d2dcd7); vertical-align: top }
+td:last-child { text-align: right; white-space: nowrap }
+tr.sum td { font-weight: 700 }
+tr.sub td:first-child { color: var(--mute, #55665e); padding-left: 12px }
+.warn { color: #8a4b00; font-weight: 600 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .warn { color: #f0b45c }
+}
+:root[data-theme="dark"] .warn { color: #f0b45c }
+
+/* Ad section */
+.ad-section { padding: 24px 0 }
+.ad-card {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #d2dcd7);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.ad-label {
+  font-size: .7rem;
+  color: var(--mute, #55665e);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 10px;
+}
+.ad-slot {
+  background: var(--card-alt, #eee);
+  border: 1px dashed var(--line, #d2dcd7);
+  border-radius: 6px;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mute, #55665e);
+  font-size: .9rem;
+}
+.ad-hint {
+  margin-top: 8px;
+  font-size: .7rem;
+  color: var(--mute, #55665e);
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Net Pay Kenya</h1>
+<p>Gross pay to take-home, after PAYE and statutory deductions.</p>
+<p class="mute">Monthly figures. Rates last checked 9 December 2026.</p>
+</header>
+
+<section>
+<div class="modes" role="group" aria-label="What do you know?">
+<button type="button" id="mGross" aria-pressed="true">I know my gross pay</button>
+<button type="button" id="mNet" aria-pressed="false">I know what I want to take home</button>
+</div>
+<label><span id="amtLabel">Gross pay per month (KSh)</span><input id="amt" type="number" inputmode="decimal" min="0" step="100" value="100000"></label>
+<details><summary>Other deductions and reliefs (optional)</summary><div>
+<label>Pension contribution you pay, per month (KSh)<input id="pen" type="number" inputmode="decimal" min="0" value="0"></label>
+<label>Insurance premiums you pay, per month (KSh)<input id="ins" type="number" inputmode="decimal" min="0" value="0"></label>
+<label>Home loan interest you pay, per month (KSh)<input id="mort" type="number" inputmode="decimal" min="0" value="0"></label>
+<label>Deductions after tax, such as sacco or loan (KSh)<input id="post" type="number" inputmode="decimal" min="0" value="0"></label>
+</div></details>
+</section>
+
+<section aria-live="polite">
+<p class="mute" id="headLabel">You take home</p>
+<p class="big" id="head"></p>
+<p class="mute" id="sub"></p>
+<p class="warn" id="warn"></p>
+</section>
+
+<section><h2>Where your gross pay goes</h2><div id="bars" style="display:grid;gap:10px"></div></section>
+
+<section><h2>Payslip lines</h2><table><tbody id="lines"></tbody></table>
+<p class="mute">Employer also pays NSSF of <span id="erN"></span> and the housing levy of <span id="erH"></span> on top of your gross pay.</p></section>
+
+<section><h2>Rates used</h2><ul class="mute" id="rates" style="margin:0;padding-left:18px;display:grid;gap:4px"></ul>
+<p class="mute">An estimate for a resident employee on regular monthly pay. Your payslip is the final figure, and your employer's payroll may treat some items differently.</p></section>
+
+</main>
+
+<div class="ad-section">
+<div class="ad-card">
+<div class="ad-label">Advertisement</div>
+<div class="ad-slot" id="adSlot">Ad space - 300x250<br>Advertise here</div>
+<div class="ad-hint">Advertise with us - contact us for rates</div>
+</div>
+</div>
+
+<script>
+const R = {
+  checked: '9 December 2026',
+  bands: [[24000,.10],[8333,.25],[467667,.30],[300000,.325],[Infinity,.35]],
+  personalRelief: 2400,
+  nssfRate: .06, nssfLow: 9000, nssfHigh: 108000,
+  shifRate: .0275, shifMin: 300,
+  levyRate: .015,
+  retireCap: 30000, mortgageCap: 30000,
+  insRate: .15, insCap: 5000
+};
+const $ = id => document.getElementById(id);
+const ksh = n => 'KSh ' + n.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = id => { const v = parseFloat($(id).value); return v > 0 ? v : 0 };
+
+function tax(taxable) {
+  let t = 0, left = Math.max(0, taxable);
+  for (const [w, r] of R.bands) {
+    const s = Math.min(left, w);
+    t += s * r;
+    left -= s;
+    if (left <= 0) break;
+  }
+  return t;
+}
+function calc(gross, o) {
+  const nssf = R.nssfRate * Math.min(gross, R.nssfLow) + R.nssfRate * Math.max(0, Math.min(gross, R.nssfHigh) - R.nssfLow);
+  const shif = gross > 0 ? Math.max(R.shifMin, R.shifRate * gross) : 0;
+  const levy = R.levyRate * gross;
+  const retire = Math.min(nssf + o.pen, R.retireCap);
+  const mort = Math.min(o.mort, R.mortgageCap);
+  const taxable = Math.max(0, gross - retire - shif - levy - mort);
+  const before = tax(taxable);
+  const insRel = Math.min(R.insRate * o.ins, R.insCap);
+  const paye = Math.max(0, before - R.personalRelief - insRel);
+  const net = gross - nssf - shif - levy - o.pen - paye - o.post;
+  return { gross, nssf, shif, levy, pen: o.pen, retire, mort, taxable, before, insRel, paye, post: o.post, net };
+}
+function grossFor(target, o) {
+  let lo = 0, hi = 10e6;
+  if (calc(hi, o).net < target) return null;
+  for (let i = 0; i < 70; i++) {
+    const m = (lo + hi) / 2;
+    if (calc(m, o).net < target) lo = m; else hi = m;
+  }
+  return hi;
+}
+let mode = 'gross';
+function set(m) {
+  mode = m;
+  $('mGross').setAttribute('aria-pressed', m === 'gross');
+  $('mNet').setAttribute('aria-pressed', m === 'net');
+  $('amtLabel').textContent = m === 'gross' ? 'Gross pay per month (KSh)' : 'Take-home pay you want per month (KSh)';
+  render();
+}
+$('mGross').onclick = () => set('gross');
+$('mNet').onclick = () => set('net');
+document.querySelectorAll('input').forEach(i => i.oninput = render);
+
+function row(cls, name, v, max, pct) {
+  const r = document.createElement('div');
+  r.className = 'row ' + cls;
+  const h = document.createElement('div'), a = document.createElement('span'), b = document.createElement('em'), bar = document.createElement('i');
+  a.textContent = name;
+  b.textContent = `${ksh(v)} (${pct.toFixed(1)}%)`;
+  h.append(a, b);
+  bar.style.width = (max ? v / max * 100 : 0) + '%';
+  r.append(h, bar);
+  return r;
+}
+function line(cls, name, v, neg) {
+  const tr = document.createElement('tr');
+  tr.className = cls;
+  const a = document.createElement('td'), b = document.createElement('td');
+  a.textContent = name;
+  b.textContent = (neg ? '− ' : '') + ksh(v);
+  tr.append(a, b);
+  return tr;
+}
+
+function render() {
+  const o = { pen: num('pen'), ins: num('ins'), mort: num('mort'), post: num('post') }, a = num('amt');
+  let gross = a, warn = '';
+  if (mode === 'net') {
+    gross = grossFor(a, o);
+    if (gross == null) { warn = 'That take-home is above what this calculator handles.'; gross = 0; }
+  }
+  const c = calc(gross, o);
+  if (mode === 'net' && c.net < 0.5 && a > 0) warn = 'Could not reach that take-home with these inputs.';
+  $('headLabel').textContent = mode === 'gross' ? 'You take home' : 'You need gross pay of';
+  $('head').textContent = ksh(mode === 'gross' ? c.net : c.gross);
+  $('sub').textContent = mode === 'gross' ? `${gross ? (c.net / gross * 100).toFixed(1) : '0.0'}% of your gross pay. About ${ksh(c.net * 12)} a year.` : `To take home ${ksh(a)} a month. PAYE is ${ksh(c.paye)}.`;
+  $('warn').textContent = warn || (c.net < 0 ? 'Your deductions are higher than your pay.' : '');
+  const ded = [['PAYE', c.paye], ['NSSF', c.nssf], ['SHIF (health)', c.shif], ['Housing levy', c.levy], ['Pension', c.pen], ['Other deductions', c.post]].filter(d => d[1] > 0);
+  const g = c.gross || 1;
+  $('bars').replaceChildren(row('net', 'Take-home', Math.max(0, c.net), g, Math.max(0, c.net) / g * 100), ...ded.map(d => row('', d[0], d[1], g, d[1] / g * 100)));
+  $('lines').replaceChildren(
+    line('sum', 'Gross pay', c.gross),
+    line('sub', 'NSSF', c.nssf, 1),
+    line('sub', 'SHIF', c.shif, 1),
+    line('sub', 'Housing levy', c.levy, 1),
+    ...(c.pen ? [line('sub', 'Pension', c.pen, 1)] : []),
+    ...(c.mort ? [line('sub', 'Home loan interest (tax only)', c.mort, 1)] : []),
+    line('sum', 'Taxable pay', c.taxable),
+    line('sub', 'Tax before reliefs', c.before),
+    line('sub', 'Personal relief', R.personalRelief, 1),
+    ...(c.insRel ? [line('sub', 'Insurance relief', c.insRel, 1)] : []),
+    line('sum', 'PAYE', c.paye, 1),
+    ...(c.post ? [line('sub', 'Deductions after tax', c.post, 1)] : []),
+    line('sum', 'Take-home pay', c.net)
+  );
+  $('erN').textContent = ksh(c.nssf);
+  $('erH').textContent = ksh(c.levy);
+}
+$('rates').replaceChildren(...[
+  'PAYE monthly: 10% on the first KSh 24,000, 25% on the next 8,333, 30% to 500,000, 32.5% to 800,000, 35% above.',
+  'Personal relief KSh 2,400. Insurance relief 15% of premiums, up to KSh 5,000.',
+  'NSSF: 6% of pay up to KSh 108,000 (from February 2026), so at most KSh 6,480.',
+  'SHIF: 2.75% of gross pay, at least KSh 300.',
+  'Housing levy: 1.5% of gross pay.',
+  'NSSF, SHIF and the levy are taken off before tax. Pension and NSSF together, and home loan interest, are each capped at KSh 30,000 a month.'
+].map(t => { const l = document.createElement('li'); l.textContent = t; return l; }));
+render();
+</script>
+</body>
+</html>
